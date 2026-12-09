@@ -2,8 +2,10 @@ import glob
 import numpy as np
 import pandas as pd
 
-COLS = ["Year", "GrandPrix", "Driver", "Team", "LapNumber", "LapTime_Sec", "Compound",
-        "TyreLife", "Stint", "TrackStatus", "Speed", "Throttle", "TrackTemp"]
+COLS = [
+    "Year", "GrandPrix", "Driver", "Team", "LapNumber", "LapTime_Sec",
+    "Compound", "TyreLife", "Stint", "TrackStatus", "Speed", "Throttle", "TrackTemp"
+]
 KEY = ["Year", "GrandPrix", "Driver", "LapNumber"]
 STINT = ["Year", "GrandPrix", "Driver", "Stint"]
 
@@ -14,9 +16,13 @@ def load_raw(pattern="data/raw_telemetry/*.csv"):
 
 def build_laps(raw):
     laps = raw.groupby(KEY, as_index=False).agg(
-        Team=("Team", "first"), Compound=("Compound", "first"), TyreLife=("TyreLife", "first"),
-        Stint=("Stint", "first"), LapTime=("LapTime_Sec", "first"),
-        AvgSpeed=("Speed", "mean"), MaxSpeed=("Speed", "max"),
+        Team=("Team", "first"),
+        Compound=("Compound", "first"),
+        TyreLife=("TyreLife", "first"),
+        Stint=("Stint", "first"),
+        LapTime=("LapTime_Sec", "first"),
+        AvgSpeed=("Speed", "mean"),
+        MaxSpeed=("Speed", "max"),
         FullThrottle=("Throttle", lambda s: (s >= 99).mean()),
         TrackTemp=("TrackTemp", "first"),
         Green=("TrackStatus", lambda s: pd.to_numeric(s, errors="coerce").eq(1).all()),
@@ -28,9 +34,14 @@ def build_laps(raw):
 
 
 def clean_laps(laps):
-    d = laps[laps.Compound.isin(["SOFT", "MEDIUM", "HARD"]) & laps.Green
-             & ~laps.InOut & (laps.LapNumber > 1) & laps.LapTime.notna()].copy()
-    med = d.groupby(["GrandPrix", "Driver"]).LapTime.transform("median")
+    d = laps[
+        laps.Compound.isin(["SOFT", "MEDIUM", "HARD"])
+        & laps.Green
+        & ~laps.InOut
+        & (laps.LapNumber > 1)
+        & laps.LapTime.notna()
+    ].copy()
+    med = d.groupby(["Year", "GrandPrix", "Driver"]).LapTime.transform("median")
     return d[d.LapTime <= 1.07 * med]
 
 
@@ -39,10 +50,17 @@ def degradation(clean, fuel_k=0.055, min_laps=6):
     d["LapTimeFC"] = d.LapTime + fuel_k * (d.LapNumber - 1)
     d = d.replace([np.inf, -np.inf], np.nan).dropna(subset=["TyreLife", "LapTimeFC", "AvgSpeed"])
     rows = []
-    for (gp, drv, stint, comp), s in d.groupby(["GrandPrix", "Driver", "Stint", "Compound"]):
-        if len(s) < min_laps:
+    for (yr, gp, drv, stint, comp), s in d.groupby(["Year", "GrandPrix", "Driver", "Stint", "Compound"]):
+        if len(s) < min_laps or s.TyreLife.nunique() < 2:
             continue
-        rows.append(dict(GrandPrix=gp, Driver=drv, Stint=stint, Compound=comp, Laps=len(s),
-                         DegSecPerLap=np.polyfit(s.TyreLife, s.LapTimeFC, 1)[0],
-                         SpeedKmhPerLap=np.polyfit(s.TyreLife, s.AvgSpeed, 1)[0]))
+        rows.append(dict(
+            Year=yr,
+            GrandPrix=gp,
+            Driver=drv,
+            Stint=stint,
+            Compound=comp,
+            Laps=len(s),
+            DegSecPerLap=np.polyfit(s.TyreLife, s.LapTimeFC, 1)[0],
+            SpeedKmhPerLap=np.polyfit(s.TyreLife, s.AvgSpeed, 1)[0],
+        ))
     return pd.DataFrame(rows)

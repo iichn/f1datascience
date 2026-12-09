@@ -1,5 +1,8 @@
 import os
+import glob
+import time
 import argparse
+import pyspark
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -19,8 +22,11 @@ os.environ["PATH"] += os.pathsep + os.path.join(HADOOP_HOME, "bin")
 from pyspark.sql import SparkSession, Window
 from pyspark.sql.functions import col, max, min, first, sum, when, lag, lead, row_number
 
-# --- ПУТИ ---
-DATA_DIR = os.path.join(PROJECT_ROOT, "data", "raw_telemetry")
+# --- ПУТИ И НАСТРОЙКИ MONGODB ---
+MONGO_URI = "mongodb://localhost:27017/"
+MONGO_DB = "f1_database"
+MONGO_COLLECTION = "telemetry"
+
 SAMPLES_DIR = os.path.join(PROJECT_ROOT, "samples")
 REPORTS_DIR = os.path.join(CURRENT_DIR, "reports")
 STYLE_FILE_PATH = os.path.join(PROJECT_ROOT, "data", "task2_driver_style.csv")
@@ -51,7 +57,6 @@ def resample_lap(lap: pd.DataFrame, grid: np.ndarray) -> pd.DataFrame:
     for c in ["Speed", "Throttle", "nGear"]:
         out[c] = np.interp(grid, d, lap[c].values)
     out["Brake"] = (np.interp(grid, d, lap["BrakeOn"].values) >= 0.5).astype(int)
-    # Время прохождения каждой точки сетки: интегрируем dt = ds / v
     v = np.clip(out["Speed"].values, 1, None) / 3.6
     out["Time"] = np.concatenate([[0.0], np.cumsum(np.diff(grid) / v[1:])])
     return out
@@ -66,11 +71,9 @@ def corner_profile(lap: pd.DataFrame, ref_idx: int) -> dict:
     window = int(SEARCH_WINDOW_M / GRID_STEP_M)
     apex_window = int(75 / GRID_STEP_M)
 
-    # Собственный апекс пилота — минимум скорости рядом с апексом эталонного круга
     lo, hi = np.maximum(ref_idx - apex_window, 0), np.minimum(ref_idx + apex_window, len(speed) - 1)
     apex = lo + int(np.argmin(speed[lo:hi + 1]))
 
-    # Начало торможения: начало последней зоны торможения перед апексом
     brake_start = np.nan
     before = np.where(brake[np.maximum(apex - window, 0):apex + 1] == 1)[0]
     if len(before) > 0:
@@ -79,7 +82,6 @@ def corner_profile(lap: pd.DataFrame, ref_idx: int) -> dict:
             j -= 1
         brake_start = dist[j]
 
-    # Выход на полный газ после апекса
     throttle_on = np.nan
     after = np.where(throttle[apex:np.minimum(apex + window, len(throttle) - 1) + 1] >= FULL_THROTTLE)[0]
     if len(after) > 0:
@@ -87,8 +89,8 @@ def corner_profile(lap: pd.DataFrame, ref_idx: int) -> dict:
 
     return {
         "MinSpeed": speed[apex],
-        "BrakeBeforeApex_m": dist[ref_idx] - brake_start,   # меньше = тормозит позже
-        "ThrottleAfterApex_m": throttle_on - dist[ref_idx],  # меньше = раньше на газ
+        "BrakeBeforeApex_m": dist[ref_idx] - brake_start,
+        "ThrottleAfterApex_m": throttle_on - dist[ref_idx],
     }
 
 
@@ -111,10 +113,9 @@ def compare_teammates(fastest_laps: pd.DataFrame, style_df: pd.DataFrame):
             frame["Year"], frame["GrandPrix"], frame["Team"], frame["Driver"] = year, gp, team, d
             lap_frames.append(frame)
 
-        # Повороты ищем по кругу более быстрого из напарников (эталонный круг)
         lap_times = team_df.set_index("Driver")["LapTime"].dropna()
         if lap_times.empty:
-            continue  # Если валидного времени круга нет у обоих, пропускаем
+            continue
 
         fastest_driver = lap_times.idxmin()
         ref = res[fastest_driver]
@@ -132,11 +133,9 @@ def compare_teammates(fastest_laps: pd.DataFrame, style_df: pd.DataFrame):
                 "MinSpeed_1": p1["MinSpeed"], "MinSpeed_2": p2["MinSpeed"],
                 "BrakeBeforeApex_1": p1["BrakeBeforeApex_m"], "BrakeBeforeApex_2": p2["BrakeBeforeApex_m"],
                 "ThrottleAfterApex_1": p1["ThrottleAfterApex_m"], "ThrottleAfterApex_2": p2["ThrottleAfterApex_m"],
-                # Дельты: Driver1 - Driver2
                 "dMinSpeed": p1["MinSpeed"] - p2["MinSpeed"],
                 "dBrakeBeforeApex": p1["BrakeBeforeApex_m"] - p2["BrakeBeforeApex_m"],
                 "dThrottleAfterApex": p1["ThrottleAfterApex_m"] - p2["ThrottleAfterApex_m"],
-                # Набранное отставание Driver2 от Driver1 на отрезке вокруг поворота, с
                 "dTimeInCorner": _segment_delta(res[d1], res[d2], idx),
             })
 
@@ -172,7 +171,6 @@ def summarize_pairs(style_df: pd.DataFrame, corners_df: pd.DataFrame) -> pd.Data
             "dBrakeBeforeApex": pair_corners["dBrakeBeforeApex"].mean(),
             "dThrottleAfterApex": pair_corners["dThrottleAfterApex"].mean(),
         }
-        # Значимо ли различие в скорости прохождения поворотов (парный критерий Уилкоксона)
         diffs = pair_corners["dMinSpeed"].dropna()
         row["MinSpeed_p_value"] = wilcoxon(diffs).pvalue if (diffs != 0).sum() >= 10 else np.nan
         for corner_type in ["Медленный", "Средний", "Быстрый"]:
@@ -188,7 +186,6 @@ def summarize_pairs(style_df: pd.DataFrame, corners_df: pd.DataFrame) -> pd.Data
 def plot_reports(pairs_df: pd.DataFrame, corners_df: pd.DataFrame, laps_df: pd.DataFrame, style_df: pd.DataFrame):
     labels = pairs_df["Team"] + "\n" + pairs_df["Pair"]
 
-    # 1. Отставание в квалификации и счёт личных встреч
     plt.figure(figsize=(10, 7))
     colors = np.where(pairs_df["MedianGapPct"] > 0, "navy", "crimson")
     plt.barh(labels, pairs_df["MedianGapPct"], color=colors, edgecolor="black")
@@ -203,7 +200,6 @@ def plot_reports(pairs_df: pd.DataFrame, corners_df: pd.DataFrame, laps_df: pd.D
     plt.tight_layout()
     plt.savefig(os.path.join(REPORTS_DIR, "task2_quali_gap.png"), dpi=300)
 
-    # 2. Разница минимальной скорости по типам поворотов
     type_cols = ["dMinSpeed_Медленный", "dMinSpeed_Средний", "dMinSpeed_Быстрый"]
     plot_df = pairs_df.set_index(labels)[type_cols]
     plot_df.columns = ["Медленные (<130 км/ч)", "Средние", "Быстрые (>200 км/ч)"]
@@ -216,7 +212,6 @@ def plot_reports(pairs_df: pd.DataFrame, corners_df: pd.DataFrame, laps_df: pd.D
     plt.tight_layout()
     plt.savefig(os.path.join(REPORTS_DIR, "task2_corner_speed.png"), dpi=300)
 
-    # 3. Точки торможения и выхода на газ
     fig, axes = plt.subplots(1, 2, figsize=(13, 7), sharey=True)
     axes[0].barh(labels, pairs_df["dBrakeBeforeApex"], color="crimson", edgecolor="black")
     axes[0].set_title("Начало торможения до апекса\n< 0 — Driver1 тормозит позже", fontsize=11)
@@ -231,12 +226,10 @@ def plot_reports(pairs_df: pd.DataFrame, corners_df: pd.DataFrame, laps_df: pd.D
     plt.tight_layout()
     plt.savefig(os.path.join(REPORTS_DIR, "task2_brake_throttle.png"), dpi=300)
 
-    # 4. Тепловая карта различий стиля
     heat_cols = ["dPctFullThrottle", "dPctBraking", "dPctCoasting", "dBrakeZones", "dGearShifts", "dTopSpeed"]
     heat_df = pairs_df.set_index(labels)[heat_cols]
     heat_df.columns = ["Газ в пол, п.п.", "Торможение, п.п.", "Накат, п.п.", "Зон торможения",
                        "Переключений", "Макс. скорость, км/ч"]
-    # Нормируем каждый столбец на его масштаб, чтобы цвета были сопоставимы
     normed = heat_df / heat_df.abs().max().replace(0, 1)
     plt.figure(figsize=(11, 8))
     sns.heatmap(normed, annot=heat_df.round(2), fmt="", cmap="RdBu_r", center=0, cbar=False, linewidths=0.5)
@@ -245,7 +238,6 @@ def plot_reports(pairs_df: pd.DataFrame, corners_df: pd.DataFrame, laps_df: pd.D
     plt.tight_layout()
     plt.savefig(os.path.join(REPORTS_DIR, "task2_style_heatmap.png"), dpi=300)
 
-    # 5. Пример наложения телеметрии: пара напарников с минимальным разрывом на круге
     compared = corners_df[KEYS + ["Team"]].drop_duplicates()
     lap_spread = style_df.merge(compared, on=KEYS + ["Team"]).groupby(KEYS + ["Team"])["LapTime"] \
         .agg(lambda t: t.max() - t.min())
@@ -297,28 +289,69 @@ def plot_overlay(laps_df: pd.DataFrame, corners_df: pd.DataFrame, year, gp: str,
 def parse_args():
     parser = argparse.ArgumentParser(description="Задача 2: сравнение стиля вождения напарников")
     parser.add_argument("--samples", action="store_true",
-                        help="Запуск на облегчённом сэмпле samples/sample_task2_* вместо data/raw_telemetry")
+                        help="Запуск на облегчённом сэмпле samples/sample_task2_* вместо MongoDB")
     return parser.parse_args()
 
 
 def main():
+    start_time = time.perf_counter()
     args = parse_args()
     os.makedirs(REPORTS_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(STYLE_FILE_PATH), exist_ok=True)
-    input_glob = os.path.join(SAMPLES_DIR, "sample_task2_*_Q_telemetry.csv") if args.samples \
-        else os.path.join(DATA_DIR, "*_Q_telemetry.csv")
 
-    print("1. Инициализация Apache Spark...")
-    spark = SparkSession.builder \
-        .appName("F1_Task2_Driving_Style") \
-        .config("spark.driver.memory", "4g") \
-        .config("spark.sql.ansi.enabled", "false") \
-        .getOrCreate()
-    spark.sparkContext.setLogLevel("ERROR")
+    if args.samples:
+        print("1. Инициализация Apache Spark (режим сэмплов CSV)...")
+        spark = SparkSession.builder \
+            .appName("F1_Task2_Driving_Style") \
+            .config("spark.driver.memory", "4g") \
+            .config("spark.sql.ansi.enabled", "false") \
+            .getOrCreate()
+        spark.sparkContext.setLogLevel("ERROR")
 
-    print(f"2. Параллельное чтение телеметрии из: {input_glob} ...")
-    # Для сравнения стиля берём квалификацию: у каждого пилота есть «чистый» быстрый круг
-    raw_df = spark.read.csv(input_glob, header=True, inferSchema=True)
+        input_glob = os.path.join(SAMPLES_DIR, "sample_task2_*_Q_telemetry.csv")
+        print(f"2. Параллельное чтение телеметрии из: {input_glob} ...")
+        raw_df = spark.read.csv(input_glob, header=True, inferSchema=True)
+    else:
+        spark_major = int(pyspark.__version__.split(".")[0])
+        scala_ver = "2.13" if spark_major >= 4 else "2.12"
+        mongo_package = (
+            f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:11.1.0"
+            if spark_major >= 4
+            else f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:10.7.0"
+        )
+        local_jars = (
+            glob.glob(os.path.expanduser(f"~/.ivy2*/jars/*mongo-spark-connector_{scala_ver}*.jar"))
+            + glob.glob(os.path.expanduser("~/.ivy2*/jars/org.mongodb_*.jar"))
+        )
+
+        print(f"1. Инициализация Apache Spark {pyspark.__version__} с коннектором MongoDB...")
+        builder = (
+            SparkSession.builder
+            .master("local[2]")
+            .appName("F1_Task2_Driving_Style_Mongo")
+            .config("spark.driver.memory", "2g")
+            .config("spark.sql.shuffle.partitions", "8")
+            .config("spark.sql.ansi.enabled", "false")
+            .config("spark.mongodb.read.connection.uri", MONGO_URI)
+            .config("spark.mongodb.read.database", MONGO_DB)
+            .config("spark.mongodb.read.collection", MONGO_COLLECTION)
+        )
+        if len(local_jars) >= 5:
+            cp = os.pathsep.join(p.replace("\\", "/") for p in local_jars)
+            os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{cp}" --driver-memory 2g pyspark-shell'
+        else:
+            builder = builder.config("spark.jars.packages", mongo_package)
+
+        spark = builder.getOrCreate()
+        spark.sparkContext.setLogLevel("ERROR")
+
+        print(f"2. Параллельное чтение телеметрии из MongoDB ({MONGO_URI}{MONGO_DB}.{MONGO_COLLECTION})...")
+        raw_df = spark.read.format("mongodb") \
+            .option("sampleSize", 1000) \
+            .option("partitioner.options.chunkSize", "512") \
+            .option("partitioner.options.samplesPerPartition", "10") \
+            .load() \
+            .filter(col("Session") == "Q")
 
     print("3. Поиск лучшего круга каждого пилота (Window + row_number)...")
     laps_df = raw_df.select(*KEYS, "Team", "Driver", "LapNumber", "LapTime_Sec") \
@@ -326,7 +359,6 @@ def main():
     best_window = Window.partitionBy(*KEYS, "Driver").orderBy("LapTime_Sec", "LapNumber")
     best_laps = laps_df.withColumn("rn", row_number().over(best_window)).filter(col("rn") == 1)
 
-    # Правило 107%: отбрасываем непоказательные круги (сход, поломка, ошибка)
     pole_window = Window.partitionBy(*KEYS)
     best_laps = best_laps.withColumn("PoleTime", min("LapTime_Sec").over(pole_window)) \
         .filter(col("LapTime_Sec") <= col("PoleTime") * MAX_GAP_PCT / 100) \
@@ -334,7 +366,8 @@ def main():
 
     telem = raw_df.join(best_laps, on=KEYS + ["Driver", "LapNumber"], how="inner") \
         .withColumn("BrakeOn", when(col("Brake").cast("string").isin("true", "True", "1"), 1).otherwise(0)) \
-        .select(*KEYS, "Team", "Driver", "LapTime_Sec", "Distance", "Speed", "Throttle", "BrakeOn", "nGear")
+        .select(*KEYS, "Team", "Driver", "LapTime_Sec", "Distance", "Speed", "Throttle", "BrakeOn", "nGear") \
+        .cache()
 
     print("4. Распределённый расчёт метрик стиля (lag/lead по дистанции круга)...")
     lap_window = Window.partitionBy(*KEYS, "Driver").orderBy("Distance")
@@ -344,7 +377,6 @@ def main():
         .withColumn("PrevGear", lag("nGear").over(lap_window)) \
         .fillna({"SegLen": 0.0})
 
-    # Доли считаются по пройденной дистанции, а не по числу замеров
     style_sdf = seg.groupBy(*KEYS, "Team", "Driver").agg(
         first("LapTime_Sec").alias("LapTime"),
         max("Distance").alias("LapLength"),
@@ -359,10 +391,14 @@ def main():
         sum(when(col("nGear") != col("PrevGear"), 1).otherwise(0)).alias("GearShifts"),
     ).withColumn("AvgSpeed", col("LapLength") / col("LapTime") * 3.6)
 
-    # После агрегации — пара сотен строк, после отбора лучших кругов — сотни тысяч: в Pandas мгновенно
     style_df = style_sdf.toPandas()
     fastest_laps = telem.toPandas()
+    spark.sparkContext.setLogLevel("OFF")
     spark.stop()
+
+    if style_df.empty:
+        print("ОШИБКА: Не найдены данные квалификаций (Session == 'Q') в источнике!")
+        return
 
     style_df.to_csv(STYLE_FILE_PATH, index=False)
     print(f"-> Метрики стиля сохранены: {STYLE_FILE_PATH} ({len(style_df)} пилото-этапов)")
@@ -385,7 +421,10 @@ def main():
 
     print("\n6. Построение графиков...")
     plot_reports(pairs_df, corners_df, laps_grid_df, style_df)
+
+    elapsed = time.perf_counter() - start_time
     print("Анализ завершен! Можно открывать дашборд.")
+    print(f"Время выполнения: {elapsed:.2f} сек ({elapsed / 60:.2f} мин)")
 
 
 if __name__ == "__main__":
