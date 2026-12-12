@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "slides": 22,
+  "notes": 22,
+  "bounds_checks": 289,
+  "minimum_font_pt": 10,
+  "facts_sha256": "ffabdc8b6b03e342d97f1ad0f2db63531f3039b581e9e2703472838d218ee594",
+  "pdf": "Same layout operations as PPTX; independent PDF renderer, not Office conversion."
+}

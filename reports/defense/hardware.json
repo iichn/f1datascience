@@ -1,0 +1,9 @@
+{
+  "observed_date": "2026-12-12",
+  "source": "Read-only Win32_Processor and Win32_ComputerSystem CIM queries",
+  "cpu": "AMD Ryzen 7 7730U with Radeon Graphics",
+  "physical_cores": 8,
+  "logical_processors": 16,
+  "os_visible_physical_memory_bytes": 16516247552,
+  "note": "Hardware observed after the analytical runs on the current laptop; utilization and power profile were not recorded during the benchmark."
+}

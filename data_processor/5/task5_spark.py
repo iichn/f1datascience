@@ -1,4 +1,5 @@
 import os
+import json
 import glob
 import time
 import pyspark
@@ -9,6 +10,9 @@ import numpy as np
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, "..", ".."))
+import sys
+sys.path.insert(0, PROJECT_ROOT)
+from data_processor.runtime import create_spark, read_telemetry
 
 HADOOP_HOME = os.path.join(PROJECT_ROOT, "hadoop")
 os.environ["HADOOP_HOME"] = HADOOP_HOME
@@ -36,46 +40,11 @@ def main():
     os.makedirs(REPORTS_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(AGG_FILE_PATH), exist_ok=True)
 
-    spark_major = int(pyspark.__version__.split(".")[0])
-    scala_ver = "2.13" if spark_major >= 4 else "2.12"
-    mongo_package = (
-        f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:11.1.0"
-        if spark_major >= 4
-        else f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:10.7.0"
-    )
-    local_jars = (
-        glob.glob(os.path.expanduser(f"~/.ivy2*/jars/*mongo-spark-connector_{scala_ver}*.jar"))
-        + glob.glob(os.path.expanduser("~/.ivy2*/jars/org.mongodb_*.jar"))
-    )
-
-    print(f"1. Инициализация Apache Spark {pyspark.__version__} с коннектором MongoDB...")
-    builder = (
-        SparkSession.builder
-        .master("local[2]")
-        .appName("F1_Task5_Spark_ML_Mongo")
-        .config("spark.driver.memory", "2g")
-        .config("spark.sql.shuffle.partitions", "8")
-        .config("spark.sql.ansi.enabled", "false")
-        .config("spark.mongodb.read.connection.uri", MONGO_URI)
-        .config("spark.mongodb.read.database", MONGO_DB)
-        .config("spark.mongodb.read.collection", MONGO_COLLECTION)
-    )
-    if len(local_jars) >= 5:
-        cp = os.pathsep.join(p.replace("\\", "/") for p in local_jars)
-        os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{cp}" --driver-memory 2g pyspark-shell'
-    else:
-        builder = builder.config("spark.jars.packages", mongo_package)
-
-    spark = builder.getOrCreate()
-    spark.sparkContext.setLogLevel("ERROR")
+    spark = create_spark("F1_Replay_Task5")
 
     print(f"2. Параллельное чтение телеметрии из MongoDB ({MONGO_URI}{MONGO_DB}.{MONGO_COLLECTION})...")
     raw_df = (
-        spark.read.format("mongodb")
-        .option("sampleSize", 500)
-        .option("partitioner.options.chunkSize", "512")
-        .option("partitioner.options.samplesPerPartition", "10")
-        .load()
+        read_telemetry(spark)
     )
 
     print("3. Фильтрация и распределенная обработка данных (MapReduce под капотом)...")
@@ -151,6 +120,11 @@ def main():
 
     csv_comp_path = os.path.join(REPORTS_DIR, "predictions_comparison.csv")
     df_preds.to_csv(csv_comp_path, index=False)
+    with open(os.path.join(REPORTS_DIR, "metrics.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(mae_raw_prediction=mae, r2_raw_prediction=r2, feature_columns=feature_cols,
+                       aggregated_rows=len(pandas_agg_df), test_predictions=len(df_preds),
+                       split="random driver-event 80/20 seed42; baseline only", weather="whole-session summaries; future leakage"), f, indent=2)
+
 
     print("\n6. Построение графиков...")
     plt.figure(figsize=(9, 6))

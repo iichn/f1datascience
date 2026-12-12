@@ -1,0 +1,257 @@
+{
+  "status": "methodological validation completed; limitations remain",
+  "acceptance": {
+    "status": "passed",
+    "best_accurate_quali_driver_events": 851,
+    "exact_lap_time_match_to_independent_metadata": true,
+    "no_future_lap_or_weather_features": true,
+    "chronological_train_test_disjoint": true,
+    "common_sample_metrics_recomputed": true,
+    "cluster_selection_matches_criterion": true
+  },
+  "forecast": {
+    "status": "complete",
+    "method": "Ridge alpha10, one-hot categories, train-only imputation and scaling; pandas/sklearn",
+    "primary_test": "train 2021, untouched 2022; features available by recorded completion of each driver own lap15",
+    "train_rows": 398,
+    "test_rows": 419,
+    "common_evaluation_rows": 418,
+    "train_events": 21,
+    "test_events": 22,
+    "excluded_driver_events": 58,
+    "metrics": {
+      "RidgePrediction": {
+        "mae": 3.207111893647104,
+        "r2": 0.3945801274077081
+      },
+      "GridBaseline": {
+        "mae": 3.722488038277512,
+        "r2": 0.07757810773922724
+      },
+      "CurrentPositionBaseline": {
+        "mae": 3.0382775119617227,
+        "r2": 0.3012002915554234
+      }
+    },
+    "model_minus_grid_mae_95pct_race_bootstrap": [
+      -0.7897011727225439,
+      -0.22497470281266543
+    ],
+    "group_cv_diagnostic": [
+      {
+        "fold": 0,
+        "train_events": 34,
+        "test_events": 9,
+        "mae": 3.2331207284442507,
+        "grid_mae": 3.5892857142857144
+      },
+      {
+        "fold": 1,
+        "train_events": 35,
+        "test_events": 8,
+        "mae": 2.663190884422473,
+        "grid_mae": 3.207792207792208
+      },
+      {
+        "fold": 2,
+        "train_events": 35,
+        "test_events": 8,
+        "mae": 3.116223452217825,
+        "grid_mae": 3.727272727272727
+      },
+      {
+        "fold": 3,
+        "train_events": 34,
+        "test_events": 9,
+        "mae": 3.0116052818820354,
+        "grid_mae": 3.4853801169590644
+      },
+      {
+        "fold": 4,
+        "train_events": 34,
+        "test_events": 9,
+        "mae": 3.0692703437284417,
+        "grid_mae": 3.6176470588235294
+      }
+    ],
+    "seconds": 5.550343200000498,
+    "limitations": [
+      "Forecast origin differs between drivers; not a simultaneous lap15-leader forecast.",
+      "Drivers without recorded lap15 completion excluded using only eligibility at forecast origin.",
+      "Group CV mixes seasons and is NOT an additional chronological test.",
+      "No claim of causal feature importance; no hyperparameter search on 2022.",
+      "Position regression does not enforce a unique ordering of drivers.",
+      "Missing grid positions are imputed using training data only; CV grid baseline also uses training median when missing.",
+      "Primary model uses lap timing, tyres and observed early weather, not the baseline telemetry-weighted features."
+    ]
+  },
+  "clustering": {
+    "selected_k": 2,
+    "selection": "highest silhouette among k=2..6",
+    "candidates": [
+      {
+        "k": 2,
+        "wssse": 32.26395317482637,
+        "silhouette": 0.7424243527473158
+      },
+      {
+        "k": 3,
+        "wssse": 15.29814424654016,
+        "silhouette": 0.6948549612218761
+      },
+      {
+        "k": 4,
+        "wssse": 9.205829538964945,
+        "silhouette": 0.6816046554404243
+      },
+      {
+        "k": 5,
+        "wssse": 6.180454289259809,
+        "silhouette": 0.6639843868456534
+      },
+      {
+        "k": 6,
+        "wssse": 4.517112315591555,
+        "silhouette": 0.582781770153299
+      }
+    ],
+    "grand_prix_groups": 26
+  },
+  "sensitivity": {
+    "task1": {
+      "baseline_clean_laps": 35293,
+      "validated_clean_laps": 34911,
+      "fuel_sensitivity": [
+        {
+          "fuel_correction": 0.0,
+          "compound": "HARD",
+          "stints": 630,
+          "races": 38,
+          "median_seconds_per_lap": -0.01285599774055577,
+          "ci_low": -0.028204548551697014,
+          "ci_high": -0.0034297556858098838
+        },
+        {
+          "fuel_correction": 0.0,
+          "compound": "MEDIUM",
+          "stints": 775,
+          "races": 41,
+          "median_seconds_per_lap": -0.00559933569014488,
+          "ci_low": -0.029402304223745762,
+          "ci_high": 0.013887446266968957
+        },
+        {
+          "fuel_correction": 0.0,
+          "compound": "SOFT",
+          "stints": 353,
+          "races": 30,
+          "median_seconds_per_lap": 0.00887455621301814,
+          "ci_low": -0.03351041424209048,
+          "ci_high": 0.03863648395721826
+        },
+        {
+          "fuel_correction": 0.03,
+          "compound": "HARD",
+          "stints": 630,
+          "races": 38,
+          "median_seconds_per_lap": 0.017144002259444135,
+          "ci_low": 0.0017954514483024425,
+          "ci_high": 0.026570244314190868
+        },
+        {
+          "fuel_correction": 0.03,
+          "compound": "MEDIUM",
+          "stints": 775,
+          "races": 41,
+          "median_seconds_per_lap": 0.02440066430985673,
+          "ci_low": 0.000597695776254251,
+          "ci_high": 0.04388744626696848
+        },
+        {
+          "fuel_correction": 0.03,
+          "compound": "SOFT",
+          "stints": 353,
+          "races": 30,
+          "median_seconds_per_lap": 0.03887455621301937,
+          "ci_low": -0.0035104142420904812,
+          "ci_high": 0.06863648395721655
+        },
+        {
+          "fuel_correction": 0.055,
+          "compound": "HARD",
+          "stints": 630,
+          "races": 38,
+          "median_seconds_per_lap": 0.04214400225944489,
+          "ci_low": 0.02679545144830303,
+          "ci_high": 0.05157024431419228
+        },
+        {
+          "fuel_correction": 0.055,
+          "compound": "MEDIUM",
+          "stints": 775,
+          "races": 41,
+          "median_seconds_per_lap": 0.04940066430985579,
+          "ci_low": 0.02559769577625313,
+          "ci_high": 0.06888744626696912
+        },
+        {
+          "fuel_correction": 0.055,
+          "compound": "SOFT",
+          "stints": 353,
+          "races": 30,
+          "median_seconds_per_lap": 0.06387455621301825,
+          "ci_low": 0.02148958575790835,
+          "ci_high": 0.09363648395721666
+        },
+        {
+          "fuel_correction": 0.08,
+          "compound": "HARD",
+          "stints": 630,
+          "races": 38,
+          "median_seconds_per_lap": 0.0671440022594445,
+          "ci_low": 0.05179545144830308,
+          "ci_high": 0.07657024431419115
+        },
+        {
+          "fuel_correction": 0.08,
+          "compound": "MEDIUM",
+          "stints": 775,
+          "races": 41,
+          "median_seconds_per_lap": 0.07440066430985633,
+          "ci_low": 0.05059769577625655,
+          "ci_high": 0.09388744626696885
+        },
+        {
+          "fuel_correction": 0.08,
+          "compound": "SOFT",
+          "stints": 353,
+          "races": 30,
+          "median_seconds_per_lap": 0.08887455621301794,
+          "ci_low": 0.04648958575790972,
+          "ci_high": 0.1186364839572177
+        }
+      ]
+    },
+    "task2": {
+      "driver_events": 851,
+      "corners": 3239,
+      "uncertainty": "Equal event weight; event bootstrap percentile intervals; exploratory, not multiple-comparison adjusted; not causal."
+    },
+    "task3": {
+      "original_events": 6950,
+      "review_candidates": 3594,
+      "flags": {
+        "other_threshold_event": 3302,
+        "speed_drop_without_brake": 292
+      },
+      "rules": "Speed>30, Distance>150, accurate/not deleted lap, no pit in/out; original green-track threshold events",
+      "limitations": "No labelled failures, no precision/recall; original differences are not normalized by elapsed time."
+    },
+    "limitations": [
+      "Fuel coefficients are sensitivity scenarios, not calibrated physical measurements.",
+      "Tyre bootstrap resamples races; intervals do not remove fuel/traffic/temperature confounding.",
+      "Task 2 tyre compound and qualifying segment are still not matched."
+    ]
+  },
+  "comparison_note": "Baseline and validated forecast differ in features, model, cohort and split; not a controlled one-factor comparison."
+}

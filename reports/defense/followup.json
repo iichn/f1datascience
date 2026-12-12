@@ -1,0 +1,141 @@
+{
+  "forecast": {
+    "status": "complete",
+    "method": "Ridge alpha10; cutoff-safe relative lap pace and teammate pace; no team identity",
+    "primary_test": "train 2021, untouched 2022; features available by recorded completion of each driver own lap15",
+    "train_rows": 398,
+    "test_rows": 419,
+    "common_evaluation_rows": 418,
+    "train_events": 21,
+    "test_events": 22,
+    "excluded_driver_events": 58,
+    "metrics": {
+      "RidgePrediction": {
+        "mae": 3.0906925822500644,
+        "r2": 0.43630528299673854,
+        "rmse": 4.145709142050203
+      },
+      "GridBaseline": {
+        "mae": 3.722488038277512,
+        "r2": 0.07757810773922724,
+        "rmse": 5.303244470498753
+      },
+      "CurrentPositionBaseline": {
+        "mae": 3.0382775119617227,
+        "r2": 0.3012002915554234,
+        "rmse": 4.615866126275088
+      }
+    },
+    "model_minus_grid_mae_95pct_race_bootstrap": [
+      -0.9188948526358005,
+      -0.3866965617970454
+    ],
+    "group_cv_diagnostic": [
+      {
+        "fold": 0,
+        "train_events": 34,
+        "test_events": 9,
+        "mae": 3.179262471455187,
+        "grid_mae": 3.5892857142857144
+      },
+      {
+        "fold": 1,
+        "train_events": 35,
+        "test_events": 8,
+        "mae": 2.6969575171422506,
+        "grid_mae": 3.207792207792208
+      },
+      {
+        "fold": 2,
+        "train_events": 35,
+        "test_events": 8,
+        "mae": 3.1528572227865794,
+        "grid_mae": 3.727272727272727
+      },
+      {
+        "fold": 3,
+        "train_events": 34,
+        "test_events": 9,
+        "mae": 2.9732934893653997,
+        "grid_mae": 3.4853801169590644
+      },
+      {
+        "fold": 4,
+        "train_events": 34,
+        "test_events": 9,
+        "mae": 2.8800127810641443,
+        "grid_mae": 3.6176470588235294
+      }
+    ],
+    "seconds": 9.556412600002659,
+    "limitations": [
+      "Forecast origin differs between drivers; not a simultaneous lap15-leader forecast.",
+      "Drivers without recorded lap15 completion excluded using only eligibility at forecast origin.",
+      "Group CV mixes seasons and is NOT an additional chronological test.",
+      "No claim of causal feature importance; no hyperparameter search on 2022.",
+      "Position regression does not enforce a unique ordering of drivers.",
+      "Missing grid positions are imputed using training data only; CV grid baseline also uses training median when missing.",
+      "Primary model uses lap timing, tyres and observed early weather, not the baseline telemetry-weighted features."
+    ],
+    "features": [
+      "GridPosition",
+      "TyreAge",
+      "EarlyAirTemp",
+      "EarlyTrackTemp",
+      "EarlyRain",
+      "RelMean",
+      "RelBest",
+      "RelStd",
+      "TeamRelPace",
+      "Compound"
+    ],
+    "relative_pace": true,
+    "previous_ridge_rmse": 4.29640470121489,
+    "belgium_2021_exclusions": 20,
+    "other_exclusions": 38
+  },
+  "paired_tyres": {
+    "0": {
+      "races": 27,
+      "mean": -0.0224861121483428,
+      "ci": [
+        -0.05888822805892151,
+        0.010169410110591675
+      ]
+    },
+    "0.03": {
+      "races": 27,
+      "mean": -0.02248611214834344,
+      "ci": [
+        -0.05888822805892254,
+        0.010169410110590898
+      ]
+    },
+    "0.055": {
+      "races": 27,
+      "mean": -0.022486112148343392,
+      "ci": [
+        -0.05888822805892203,
+        0.01016941011058999
+      ]
+    },
+    "0.08": {
+      "races": 27,
+      "mean": -0.02248611214834309,
+      "ci": [
+        -0.05888822805892228,
+        0.010169410110590462
+      ]
+    }
+  },
+  "anomaly": {
+    "year": 2022,
+    "event": "Abu Dhabi Grand Prix",
+    "session": "Q",
+    "driver": "BOT",
+    "lap": 5,
+    "dt": 0.6800000000000637,
+    "delta_kmh": -66.45454545454544,
+    "acceleration_g": -2.7681690125029546
+  }
+}

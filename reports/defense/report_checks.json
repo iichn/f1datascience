@@ -1,0 +1,79 @@
+{
+  "status": "passed",
+  "pdf_pages": 14,
+  "body_pages": 10,
+  "introduction_pages": 1,
+  "conclusion_pages": 1,
+  "figures": 7,
+  "references": 8,
+  "content_sha256": "84e811aaa57b154fd6903951f816862407736a2f7cb8e7d5d78975ee52ecb026",
+  "facts_sha256": "ffabdc8b6b03e342d97f1ad0f2db63531f3039b581e9e2703472838d218ee594",
+  "layout": [
+    {
+      "heading": "Введение",
+      "estimated_height_pt": 693.5,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "1. Аналогичные исследования",
+      "estimated_height_pt": 679.0,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "2. Данные, полнота и качество",
+      "estimated_height_pt": 665.7,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "3. Архитектура и воспроизведение",
+      "estimated_height_pt": 704.3,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "4. Методы и результаты\n4.1. Динамика темпа и возраст шин",
+      "estimated_height_pt": 679.6,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "4.2. Сравнение стиля напарников",
+      "estimated_height_pt": 671.2,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "4.3. Аномальные события телеметрии",
+      "estimated_height_pt": 720.8,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "4.4. Кластеризация профилей трасс",
+      "estimated_height_pt": 670.3,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "4.5. Прогноз финишной позиции",
+      "estimated_height_pt": 468.1,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "5. Инфраструктура и характеристики системы",
+      "estimated_height_pt": 604.7,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "6. От исходной постановки к проверенным результатам",
+      "estimated_height_pt": 306.1,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "Заключение",
+      "estimated_height_pt": 388.1,
+      "available_height_pt": 727.8
+    },
+    {
+      "heading": "Список использованных источников",
+      "estimated_height_pt": 430.5,
+      "available_height_pt": 727.8
+    }
+  ],
+  "note": "PDF is independently typeset from the same content, not exported by Microsoft Word. DOCX pagination may differ."
+}

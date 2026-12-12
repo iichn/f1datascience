@@ -1,4 +1,5 @@
 import os
+import json
 import glob
 import time
 import pyspark
@@ -9,6 +10,9 @@ import numpy as np
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, "..", ".."))
+import sys
+sys.path.insert(0, PROJECT_ROOT)
+from data_processor.runtime import create_spark, read_telemetry
 
 HADOOP_HOME = os.path.join(PROJECT_ROOT, "hadoop")
 os.environ["HADOOP_HOME"] = HADOOP_HOME
@@ -36,50 +40,21 @@ def main():
     os.makedirs(REPORTS_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(TRACK_FEATURES_PATH), exist_ok=True)
 
-    spark_major = int(pyspark.__version__.split(".")[0])
-    scala_ver = "2.13" if spark_major >= 4 else "2.12"
-    mongo_package = (
-        f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:11.1.0"
-        if spark_major >= 4
-        else f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:10.7.0"
-    )
-    local_jars = (
-        glob.glob(os.path.expanduser(f"~/.ivy2*/jars/*mongo-spark-connector_{scala_ver}*.jar"))
-        + glob.glob(os.path.expanduser("~/.ivy2*/jars/org.mongodb_*.jar"))
-    )
-
-    print(f"1. Инициализация Apache Spark {pyspark.__version__} с коннектором MongoDB...")
-    builder = (
-        SparkSession.builder
-        .master("local[2]")
-        .appName("F1_Task4_Track_Clustering_Mongo")
-        .config("spark.driver.memory", "2g")
-        .config("spark.sql.shuffle.partitions", "8")
-        .config("spark.sql.ansi.enabled", "false")
-        .config("spark.mongodb.read.connection.uri", MONGO_URI)
-        .config("spark.mongodb.read.database", MONGO_DB)
-        .config("spark.mongodb.read.collection", MONGO_COLLECTION)
-    )
-    if len(local_jars) >= 5:
-        cp = os.pathsep.join(p.replace("\\", "/") for p in local_jars)
-        os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{cp}" --driver-memory 2g pyspark-shell'
-    else:
-        builder = builder.config("spark.jars.packages", mongo_package)
-
-    spark = builder.getOrCreate()
-    spark.sparkContext.setLogLevel("ERROR")
+    spark = create_spark("F1_Replay_Task4")
 
     print(f"2. Чтение телеметрии из MongoDB ({MONGO_URI}{MONGO_DB}.{MONGO_COLLECTION})...")
     raw_df = (
-        spark.read.format("mongodb")
-        .option("sampleSize", 1000)
-        .option("partitioner.options.chunkSize", "512")
-        .option("partitioner.options.samplesPerPartition", "10")
-        .load()
-        .select("GrandPrix", "LapTime_Sec", "Speed", "Brake", "Throttle")
+        read_telemetry(spark)
+        .select("Year","Session","Driver","LapNumber","GrandPrix", "LapTime_Sec", "Speed", "Brake", "Throttle", "IsAccurate","Deleted","PitInTime","PitOutTime","TrackStatus")
     )
 
     print("3. Фильтрация чистых кругов (исключаем пит-стопы и круги за Safety Car)...")
+    validated = os.getenv('F1_VALIDATED') == '1'
+    if validated:
+        raw_df = raw_df.filter((col('Session') == 'R') & (col('IsAccurate') == True) &
+            (col('Deleted') == False) & col('PitInTime').isNull() & col('PitOutTime').isNull() &
+            (col('TrackStatus').cast('double') == 1))
+        raw_df = raw_df.withColumn('GrandPrix',when(col('GrandPrix')=='Styrian Grand Prix','Austrian Grand Prix').otherwise(col('GrandPrix')))
     clean_df = raw_df.filter(
         col("LapTime_Sec").isNotNull() &
         (col("LapTime_Sec") > 60) &
@@ -87,12 +62,24 @@ def main():
     )
 
     print("4. Агрегация признаков по трассам...")
-    track_df = clean_df.groupBy("GrandPrix").agg(
-        avg("Speed").alias("AvgSpeed"),
-        (sum(when(col("Brake").cast("boolean"), 1).otherwise(0)) / count("*") * 100).alias("BrakeRatio"),
-        (sum(when(col("Throttle") == 100, 1).otherwise(0)) / count("*") * 100).alias("FullThrottleRatio")
-    ).dropna().cache()
+    if validated:
+        clean_df = raw_df.filter(col('LapTime_Sec').isNotNull())
+        # Equal lap weights within circuit-season, then equal season weights.
+        clean_df = clean_df.groupBy('Year','GrandPrix','Driver','LapNumber').agg(
+            avg('Speed').alias('Speed'),avg(col('Brake').cast('double')).alias('BrakeValue'),
+            avg((col('Throttle') >= 98).cast('double')).alias('FullThrottleValue'))
+        clean_df = clean_df.groupBy('Year','GrandPrix').agg(avg('Speed').alias('Speed'),
+            avg('BrakeValue').alias('BrakeValue'),avg('FullThrottleValue').alias('FullThrottleValue'))
+    if not validated:
+        track_df = clean_df.groupBy("GrandPrix").agg(
+            avg("Speed").alias("AvgSpeed"),
+            (sum(when(col("Brake").cast("boolean"), 1).otherwise(0)) / count("*") * 100).alias("BrakeRatio"),
+            (sum(when(col("Throttle") == 100, 1).otherwise(0)) / count("*") * 100).alias("FullThrottleRatio")
+        ).dropna().cache()
 
+    if validated:
+        track_df = clean_df.groupBy('GrandPrix').agg(avg('Speed').alias('AvgSpeed'),
+            (avg('BrakeValue')*100).alias('BrakeRatio'),(avg('FullThrottleValue')*100).alias('FullThrottleRatio')).dropna().cache()
     pandas_track_df = track_df.toPandas()
     print(f"-> Агрегировано трасс: {len(pandas_track_df)}")
     print(pandas_track_df.head())
@@ -129,7 +116,7 @@ def main():
         results.append((k, wssse, silhouette))
         print(f"  k={k}: WSSSE={wssse:.2f}, Silhouette={silhouette:.3f}")
 
-    best_k = 4
+    best_k = max(results,key=lambda r:r[2])[0] if validated else 4
     print(f"\n-> Оптимальное k по Silhouette: {best_k}")
 
     print(f"\n7. Обучение финальной модели K-Means (k={best_k})...")
@@ -143,6 +130,11 @@ def main():
 
     clustered_path = os.path.join(REPORTS_DIR, "track_clusters.csv")
     pandas_clustered.to_csv(clustered_path, index=False)
+    with open(os.path.join(REPORTS_DIR, "metrics.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(selected_k=best_k,selection="highest silhouette among k=2..6" if validated else "fixed original value, NOT automatic silhouette optimum",
+                       candidates=[dict(k=k,wssse=w,silhouette=s) for k,w,s in results],
+                       grand_prix_groups=len(pandas_clustered)), f, indent=2)
+
     print(f"-> Результаты кластеризации сохранены: {clustered_path}")
 
     print("\n" + "=" * 60)

@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "page_mode_combinations": 14,
+  "interactive_filters_checked": 4,
+  "portable_copy_checked": true,
+  "portable_copy_contents": [
+    "dashboard/app.py",
+    "reports/"
+  ],
+  "sample_and_query_expander_checked": true,
+  "browser_checked": true,
+  "actual_screenshots": [
+    "screenshots/overview.png",
+    "screenshots/forecast.png"
+  ],
+  "scope": "UI and frozen artifacts only; not a fresh dependency installation and not new analytical computation."
+}

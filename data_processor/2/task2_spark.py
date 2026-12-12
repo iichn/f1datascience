@@ -12,6 +12,9 @@ from scipy.stats import wilcoxon
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, "..", ".."))
+import sys
+sys.path.insert(0, PROJECT_ROOT)
+from data_processor.runtime import create_spark, read_telemetry
 
 HADOOP_HOME = os.path.join(PROJECT_ROOT, "hadoop")
 os.environ["HADOOP_HOME"] = HADOOP_HOME
@@ -312,48 +315,17 @@ def main():
         print(f"2. Параллельное чтение телеметрии из: {input_glob} ...")
         raw_df = spark.read.csv(input_glob, header=True, inferSchema=True)
     else:
-        spark_major = int(pyspark.__version__.split(".")[0])
-        scala_ver = "2.13" if spark_major >= 4 else "2.12"
-        mongo_package = (
-            f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:11.1.0"
-            if spark_major >= 4
-            else f"org.mongodb.spark:mongo-spark-connector_{scala_ver}:10.7.0"
-        )
-        local_jars = (
-            glob.glob(os.path.expanduser(f"~/.ivy2*/jars/*mongo-spark-connector_{scala_ver}*.jar"))
-            + glob.glob(os.path.expanduser("~/.ivy2*/jars/org.mongodb_*.jar"))
-        )
-
-        print(f"1. Инициализация Apache Spark {pyspark.__version__} с коннектором MongoDB...")
-        builder = (
-            SparkSession.builder
-            .master("local[2]")
-            .appName("F1_Task2_Driving_Style_Mongo")
-            .config("spark.driver.memory", "2g")
-            .config("spark.sql.shuffle.partitions", "8")
-            .config("spark.sql.ansi.enabled", "false")
-            .config("spark.mongodb.read.connection.uri", MONGO_URI)
-            .config("spark.mongodb.read.database", MONGO_DB)
-            .config("spark.mongodb.read.collection", MONGO_COLLECTION)
-        )
-        if len(local_jars) >= 5:
-            cp = os.pathsep.join(p.replace("\\", "/") for p in local_jars)
-            os.environ["PYSPARK_SUBMIT_ARGS"] = f'--driver-class-path "{cp}" --driver-memory 2g pyspark-shell'
-        else:
-            builder = builder.config("spark.jars.packages", mongo_package)
-
-        spark = builder.getOrCreate()
-        spark.sparkContext.setLogLevel("ERROR")
+        spark = create_spark("F1_Replay_Task2")
 
         print(f"2. Параллельное чтение телеметрии из MongoDB ({MONGO_URI}{MONGO_DB}.{MONGO_COLLECTION})...")
-        raw_df = spark.read.format("mongodb") \
-            .option("sampleSize", 1000) \
-            .option("partitioner.options.chunkSize", "512") \
-            .option("partitioner.options.samplesPerPartition", "10") \
-            .load() \
+        raw_df = read_telemetry(spark) \
             .filter(col("Session") == "Q")
 
     print("3. Поиск лучшего круга каждого пилота (Window + row_number)...")
+    if os.getenv('F1_VALIDATED') == '1':
+        raw_df = raw_df.filter((col('IsAccurate') == True) & (col('Deleted') == False))
+        raw_df = raw_df.withColumn('Throttle', when(col('Throttle') > 100, 100).otherwise(col('Throttle')))
+        raw_df = raw_df.withColumn('nGear', when(col('nGear').between(0,8),col('nGear')))
     laps_df = raw_df.select(*KEYS, "Team", "Driver", "LapNumber", "LapTime_Sec") \
         .dropna(subset=["LapTime_Sec"]).distinct()
     best_window = Window.partitionBy(*KEYS, "Driver").orderBy("LapTime_Sec", "LapNumber")
