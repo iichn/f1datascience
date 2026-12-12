@@ -56,30 +56,30 @@ def diagrams():
         if label:
             ax.text((start[0]+end[0])/2,(start[1]+end[1])/2+.13,label,ha="center",fontsize=11)
 
-    fig, ax = plt.subplots(figsize=(14,5.2))
+    fig, ax = plt.subplots(figsize=(8,3.0))
     ax.set(xlim=(0,14),ylim=(0,5.2));ax.axis("off")
-    cards=[("SESSION","PK: Year, Round, R/Q\nGrandPrix"),
-           ("DRIVER_SESSION","PK: Session + Driver\nTeam, Grid, FinalPosition"),
-           ("LAP","PK: DriverSession + Lap\nLapTime, TyreLife\nIsAccurate, Deleted"),
-           ("TELEMETRY","PK: Lap + SessionTime\nSpeed, RPM, Throttle\nBrake, nGear, Distance")]
+    cards=[("Сессия","Год · этап · тип"),
+           ("Пилот в сессии","Сессия + пилот\nКоманда, итог"),
+           ("Круг","Пилот-сессия + №\nВремя, шины"),
+           ("Замер","Круг + время\nСкорость, RPM")]
     for i,(title,body) in enumerate(cards):
         box(ax,(.15+3.5*i,2.75),(3.1,2.15),title,body)
         if i:arrow(ax,(.15+3.5*(i-1)+3.1,3.9),(.15+3.5*i,3.9),"1:N")
-    box(ax,(.15,.15),(3.1,1.75),"WEATHER","PK: Session + Time\nAirTemp, TrackTemp, Rain",green)
+    box(ax,(.15,.15),(3.1,1.75),"Погода","Сессия + время\nТемпература",green)
     arrow(ax,(1.7,2.75),(1.7,1.9),"1:N")
-    ax.text(4,.9,"PK — составной ключ; Session — идентификатор сессии.\nСвязи концептуальные. MongoDB хранит плоские документы.\nПогода сопоставляется по времени, не по номеру круга.",fontsize=10,va="center",linespacing=1.7)
+    ax.text(4,.9,"Первая строка в блоке — ключ.\nПогода сопоставляется по времени.",fontsize=12,va="center",linespacing=1.3)
     fig.tight_layout(pad=.2);fig.savefig(ASSETS/"data_model.png",dpi=200,bbox_inches="tight");plt.close(fig)
 
-    fig, ax = plt.subplots(figsize=(14,5.3))
+    fig, ax = plt.subplots(figsize=(8,3.0))
     ax.set(xlim=(0,14),ylim=(0,5.3));ax.axis("off")
-    titles=[("FastF1 → CSV","88 сессий\n+ метаданные"),("Parquet","56,32 млн строк\nтипизация"),("Spark local[2]","5 исходных задач\nполный набор"),("Проверка","Spark + pandas\n+ scikit-learn"),("Результаты","JSON, CSV\nграфики"),("Streamlit","просмотр\nбез полной БД")]
+    titles=[("FastF1 → CSV","88 сессий"),("Parquet","56,32 млн строк"),("Spark / Python","Расчёт и проверка"),("Streamlit","Готовые сводки")]
     for i,(title,body) in enumerate(titles):
-        x=.1+2.35*i
-        box(ax,(x,3.15),(2.05,1.7),title,body)
-        if i:arrow(ax,(x-.3,4),(x,4))
+        x=.15+3.5*i
+        box(ax,(x,3.15),(3.1,1.7),title,body)
+        if i:arrow(ax,(x-.4,4),(x,4))
     ax.axhline(2.7,color="#c1ccd6",ls="--",lw=1)
-    ax.text(.15,2.4,"Отдельная интеграционная проверка: 40 000 строк из четырёх сэмплов",color=green,weight="bold",fontsize=11)
-    for x,title,body in [(2.5,"Kafka","1 брокер\n3 партиции"),(6,"MongoDB","standalone\nupsert по SHA-256"),(9.5,"Spark Connector","count + avg(Speed)\nсверка с CSV")]:
+    ax.text(1.35,2.28,"Отдельное демо: 40 000 строк",color=green,weight="bold",fontsize=13)
+    for x,title,body in [(2.5,"Kafka","Доставка"),(6,"MongoDB","Upsert"),(9.5,"Spark Connector","Сверка с CSV")]:
         box(ax,(x,.3),(3,1.7),title,body,green)
     arrow(ax,(1.1,3.15),(1.1,1.15));arrow(ax,(1.1,1.15),(2.5,1.15))
     arrow(ax,(5.5,1.15),(6,1.15));arrow(ax,(9,1.15),(9.5,1.15))

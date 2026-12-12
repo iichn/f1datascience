@@ -22,6 +22,15 @@ hadoop/
 /dataset/
 /verification/
 *.parquet
+/deliverables/distribution/
+/deliverables/submission/
+/deliverables/slides/assets/
+/deliverables/slides/03_Презентация_Formula_1.pdf
+/deliverables/slides/03_Презентация_Formula_1.pptx
+/deliverables/slides/speaker_notes.json
+/deliverables/slides/Заметки_для_выступления.txt
+/deliverables/report/02_Отчёт_Formula_1.docx
+/deliverables/report/02_Отчёт_Formula_1.pdf
 !/reports/reproducibility/task2_pairs_summary.csv
 !/reports/reproducibility/task4_track_clusters.csv
 !/reports/method-validation/*.csv

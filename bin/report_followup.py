@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import runpy
+from shutil import copyfile
 
 import matplotlib
 matplotlib.use('Agg')
@@ -22,7 +23,7 @@ def main():
     output = ROOT/'reports/defense'
     laps = pd.read_csv(baseline/'task1/laps_all.csv')
     # Event names are taken from the manifest, preserving accents.
-    manifest = json.loads((a/'dataset/manifest.json').read_text())['sessions']
+    manifest = json.loads((a/'dataset/manifest.json').read_text(encoding='utf-8'))['sessions']
     metadata = []
     for name, entry in manifest.items():
         if entry['session'] != 'R':
@@ -74,6 +75,7 @@ def main():
                    session=hit.Session,driver=hit.Driver,lap=int(hit.LapNumber),dt=float(dt),
                    delta_kmh=float(hit.Speed_Diff),acceleration_g=float(hit.Speed_Diff/3.6/dt/9.80665)))
     (output/'followup.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+    copyfile(forecast/'predictions_2022.csv', output/'predictions_2022_relative.csv')
     print(json.dumps({k:v for k,v in summary.items() if k!='forecast'},ensure_ascii=False))
 
 

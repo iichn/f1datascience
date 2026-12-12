@@ -6,7 +6,7 @@
   "conclusion_pages": 1,
   "figures": 7,
   "references": 8,
-  "content_sha256": "84e811aaa57b154fd6903951f816862407736a2f7cb8e7d5d78975ee52ecb026",
+  "content_sha256": "e5051ca1e792f10cb38a7151640caac29bc38e3dbb576a397911bfa6b64998f4",
   "facts_sha256": "ffabdc8b6b03e342d97f1ad0f2db63531f3039b581e9e2703472838d218ee594",
   "layout": [
     {
@@ -21,12 +21,12 @@
     },
     {
       "heading": "2. Данные, полнота и качество",
-      "estimated_height_pt": 665.7,
+      "estimated_height_pt": 669.4,
       "available_height_pt": 727.8
     },
     {
       "heading": "3. Архитектура и воспроизведение",
-      "estimated_height_pt": 704.3,
+      "estimated_height_pt": 674.4,
       "available_height_pt": 727.8
     },
     {
@@ -56,12 +56,12 @@
     },
     {
       "heading": "5. Инфраструктура и характеристики системы",
-      "estimated_height_pt": 604.7,
+      "estimated_height_pt": 562.4,
       "available_height_pt": 727.8
     },
     {
       "heading": "6. От исходной постановки к проверенным результатам",
-      "estimated_height_pt": 306.1,
+      "estimated_height_pt": 408.6,
       "available_height_pt": 727.8
     },
     {

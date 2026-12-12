@@ -7,9 +7,58 @@ ROOT=Path(__file__).resolve().parents[1]
 REPORTS=ROOT/'reports'
 st.set_page_config(page_title='Formula 1 — результаты исследования',page_icon='🏎️',layout='wide')
 @st.cache_data
-def data(path):return pd.read_csv(REPORTS/path)
+def data(path):
+    return pd.read_csv(REPORTS/path)
 @st.cache_data
-def read(path):return json.loads((REPORTS/path).read_text(encoding='utf-8'))
+def read(path):
+    return json.loads((REPORTS/path).read_text(encoding='utf-8'))
+
+
+def decimal(value, digits=2):
+    return f'{value:.{digits}f}'.replace('.', ',').replace('-', '−')
+
+
+def show_forecast():
+    forecast = read('defense/followup.json')['forecast']
+    metrics = forecast['metrics']
+    methods = {
+        'GridBaseline': 'Стартовая позиция',
+        'CurrentPositionBaseline': 'Текущая позиция',
+        'RidgePrediction': 'Ridge: относительный темп',
+    }
+    positions = st.columns(3)
+    for column, (key, label) in zip(positions, methods.items()):
+        column.metric(f'MAE · {label}', decimal(metrics[key]['mae']))
+
+    st.info('Ridge лучше прогноза по стартовой позиции. По сравнению с текущей позицией у Ridge ниже RMSE, но выше MAE.')
+    summary = pd.DataFrame([
+        {'Метод': label, 'MAE, позиции': decimal(metrics[key]['mae'], 3),
+         'RMSE, позиции': decimal(metrics[key]['rmse'], 3), 'R²': decimal(metrics[key]['r2'], 3)}
+        for key, label in methods.items()
+    ])
+    st.dataframe(summary, hide_index=True, width='stretch')
+    st.caption('RMSE сильнее учитывает крупные промахи. '
+               f"Все три метода сравнены на одних и тех же {forecast['common_evaluation_rows']} пилото-этапах.")
+    st.write('Момент прогноза — конец собственного 15-го круга пилота. Из времени раннего круга вычитается '
+             'медиана поля на том же номере круга по данным, доступным к отсечке (не менее пяти пилотов). '
+             'Вместо названия команды используется относительный темп её других пилотов.')
+    st.caption(f"Обучение: {forecast['train_rows']} пилото-этапов 2021 года. Проверка: {forecast['test_rows']} в 2022-м. "
+               f"Без записанного завершения круга 15 — {forecast['excluded_driver_events']} исключений "
+               f"({forecast['belgium_2021_exclusions']} в Бельгии-2021, {forecast['other_exclusions']} на других этапах). "
+               'Это повторный анализ уже просмотренного сезона, не новый независимый тест.')
+
+    predictions = data('defense/predictions_2022_relative.csv')
+    events = sorted(predictions.Event.unique())
+    event = st.selectbox(
+        'Гран-при 2022 года', ['Все'] + events,
+        format_func=lambda x: x if x == 'Все' else re.sub(r'^2022_Round_\d+_', '', x).removesuffix('_R').replace('_', ' '),
+    )
+    if event != 'Все':
+        predictions = predictions[predictions.Event == event]
+    columns = {'Driver': 'Пилот', 'FinalPosition': 'Финиш', **methods}
+    st.dataframe(predictions[list(columns)].rename(columns=columns), hide_index=True, width='stretch')
+    st.caption('Фильтр меняет таблицу прогнозов, но не метрики по общей выборке. '
+               'Заполнение пропусков и масштабирование обучены только на 2021 году.')
 if not (REPORTS/'defense/facts.json').exists():
     st.error('Нет сводки результатов. Выполните bin/build_defense_assets.py по инструкции.');st.stop()
 facts=read('defense/facts.json');v=facts['validated'];b=facts['baseline'];demo=facts['integration']
@@ -38,7 +87,11 @@ elif page=='1. Износ шин':
         picture('task1_fuel.png');df=data('method-validation/task1_fuel_sensitivity.csv')
         k=st.selectbox('Поправка на топливо, с/круг',sorted(df.fuel_correction.unique()),index=2)
         st.dataframe(df[df.fuel_correction==k].rename(columns={'compound':'Состав','stints':'Стинтов','races':'Гонок','median_seconds_per_lap':'Медиана, с/круг','ci_low':'Нижняя граница 95%','ci_high':'Верхняя граница 95%'}),hide_index=True,width='stretch')
-        st.write('Медианы согласуются с более быстрой деградацией мягких составов, но интервалы перекрываются. Поправка на топливо существенно влияет на абсолютную оценку.')
+        paired = read('defense/followup.json')['paired_tyres'][f'{k:g}']
+        low, high = (decimal(value, 4) for value in paired['ci'])
+        st.write(f"Парное сравнение SOFT − HARD по {paired['races']} гонкам: "
+                 f"{decimal(paired['mean'], 4)} с/круг, 95% ДИ [{low}; {high}]. "
+                 'Интервал включает ноль. Общая поправка на топливо сокращается в разности.')
     else:st.json(b['tasks']['1']['medians'])
     st.caption('Это оценка изменения темпа, а не прямое измерение физического износа. Трафик, температура, стратегия и состояние трассы полностью не устранены.')
 elif page=='2. Стиль пилотов':
@@ -57,9 +110,16 @@ elif page=='2. Стиль пилотов':
 elif page=='3. Аномалии':
     st.subheader('Пороговые события для ручного разбора')
     s=v['sensitivity']['task3'];st.metric('Кандидатов',s['review_candidates'] if validated else s['original_events'])
-    picture('task3_candidates.png')
+    if validated:
+        picture('task3_candidates.png')
     st.latex(r'\Delta Speed<-50\;км/ч\quad\lor\quad\Delta RPM<-4000\;об/мин')
-    if validated:st.write('Дополнительный отбор: скорость >30 км/ч, дистанция >150 м, корректный неаннулированный круг без въезда/выезда с пит-лейна.')
+    if validated:
+        st.write('Дополнительный отбор: скорость >30 км/ч, дистанция >150 м, корректный неаннулированный круг без въезда/выезда с пит-лейна.')
+        hit = read('defense/followup.json')['anomaly']
+        with st.expander('Реальное срабатывание: BOT, Абу-Даби 2022'):
+            st.write(f"Квалификация, круг {hit['lap']}: Δv {decimal(hit['delta_kmh'])} км/ч за "
+                     f"{decimal(hit['dt'], 3)} с, то есть Δv/Δt = {decimal(hit['acceleration_g'])} g.")
+            picture('anomaly_window.png')
     st.warning('Не число поломок. Размеченных отказов нет; precision/recall неизвестны. Исходные разности не нормированы на интервал времени между замерами.')
 elif page=='4. Трассы':
     st.subheader('Кластеризация профилей трасс')
@@ -67,6 +127,8 @@ elif page=='4. Трассы':
     st.metric('Групп трасс / Гран-при',len(df));st.metric('Выбранное k',v['clustering']['selected_k'] if validated else b['tasks']['4']['metrics']['selected_k'])
     if validated:
         picture('task4_selection.png');st.write('Только корректные гоночные круги при зелёном статусе, без пит-кругов. Штирия объединена с Австрией. Равные веса кругов внутри сезона, затем сезонов.')
+        counts = df.groupby('Cluster').size()
+        st.write('Состав групп: ' + '; '.join(f'кластер {cluster_id} — {count} трасс' for cluster_id, count in counts.items()) + '.')
     else:st.warning('В исходном варианте смешаны R/Q, а k=4 задано вручную. Это не автоматический выбор оптимума.')
     cluster=st.selectbox('Кластер',['Все']+sorted(df.Cluster.unique().tolist()))
     if cluster!='Все':df=df[df.Cluster==cluster]
@@ -75,13 +137,7 @@ elif page=='4. Трассы':
 elif page=='5. Прогноз':
     st.subheader('Прогноз итоговой позиции')
     if validated:
-        picture('task5_comparison.png');st.write('Ridge: ранний темп по кругам, шины и наблюдавшаяся погода. Обучение — 398 пилото-этапов 2021 года; тест — 419 в 2022-м. Общее сравнение трёх методов — 418 строк.')
-        st.info('Модель лучше стартовой позиции, но не превзошла прогноз по текущей позиции после 15-го круга. Прогнозы разных пилотов сделаны в разные моменты времени.')
-        df=data('defense/predictions_2022.csv');events=sorted(df.Event.unique())
-        event=st.selectbox('Гран-при 2022 года',['Все']+events,format_func=lambda x:x if x=='Все' else re.sub(r'^2022_Round_\d+_','',x).removesuffix('_R').replace('_',' '))
-        if event!='Все':df=df[df.Event==event]
-        st.dataframe(df[['Driver','FinalPosition','GridBaseline','CurrentPositionBaseline','RidgePrediction']].rename(columns={'Driver':'Пилот','FinalPosition':'Финиш','GridBaseline':'Прогноз по старту','CurrentPositionBaseline':'Прогноз по текущей позиции','RidgePrediction':'Прогноз модели'}),hide_index=True,width='stretch')
-        st.caption('Погода и завершённые круги берутся до окончания собственного 15-го круга. Категории, масштабирование и заполнение пропусков обучаются только на train. Это pandas/sklearn, не Spark MLlib.')
+        show_forecast()
     else:
         st.metric('MAE, позиции',f"{b['tasks']['5']['metrics']['mae_raw_prediction']:.2f}")
         st.image(str(REPORTS/'reproducibility/task5_actual_vs_predicted.png'),width='stretch')
@@ -102,4 +158,4 @@ else:
         st.json(example['record'])
         st.code("raw.groupBy('Year', 'Session', 'GrandPrix', 'Driver').agg(\n    F.count('*').alias('count'), F.avg('Speed').alias('mean')\n)",language='python')
         st.caption('Именно количество и средняя скорость этого запроса сверены с CSV-эталоном на 40 000 строках.')
-st.divider();st.caption('Результаты сохранены в Git-репозитории. Дашборд не запускает расчёты и не требует полной базы для просмотра.')
+st.divider();st.caption('Дашборд показывает сохранённые результаты. Для просмотра не нужна полная база телеметрии.')
