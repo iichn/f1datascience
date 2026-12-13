@@ -1,0 +1,185 @@
+{
+  "status": "baseline only; not final scientific conclusions",
+  "timings": [
+    {
+      "task": 1,
+      "exit_code": 0,
+      "seconds": 34.78175530000044
+    },
+    {
+      "task": 2,
+      "exit_code": 0,
+      "seconds": 74.59852460000002
+    },
+    {
+      "task": 3,
+      "exit_code": 0,
+      "seconds": 53.34265549999964
+    },
+    {
+      "task": 4,
+      "exit_code": 0,
+      "seconds": 34.69878129999961
+    },
+    {
+      "task": 5,
+      "exit_code": 0,
+      "seconds": 30.242155599999933
+    }
+  ],
+  "tasks": {
+    "1": {
+      "task": "1",
+      "source": "parquet",
+      "input": "P:\\verification\\parquet_baseline",
+      "status": "complete",
+      "method": "original team baseline; known methodological limitations NOT corrected",
+      "laps": 47332,
+      "clean_laps": 35293,
+      "stints": 1762,
+      "medians": {
+        "DegSecPerLap": {
+          "HARD": 0.04226095106095125,
+          "MEDIUM": 0.04940066430985579,
+          "SOFT": 0.06387455621301825
+        },
+        "SpeedKmhPerLap": {
+          "HARD": 0.029401361289578938,
+          "MEDIUM": 0.017533888793548696,
+          "SOFT": -0.0057255443207983965
+        }
+      },
+      "seconds": 34.5718966000004
+    },
+    "2": {
+      "task": "2",
+      "source": "parquet",
+      "input": "P:\\verification\\parquet_baseline",
+      "status": "complete",
+      "method": "original team baseline; known methodological limitations NOT corrected",
+      "seconds": 74.17837779999991,
+      "driver_events": 834,
+      "pairs": 14,
+      "corners": 3180
+    },
+    "3": {
+      "task": "3",
+      "source": "parquet",
+      "input": "P:\\verification\\parquet_baseline",
+      "status": "complete",
+      "method": "original team baseline; known methodological limitations NOT corrected",
+      "runtime_sha256": "429ecb1b6acb5df43f7125ff9208a9efad59e90eb91e1aa3ae22ab27ac0d5df6",
+      "seconds": 53.15069679999942,
+      "flagged_events": 6950,
+      "original_label_counts": {
+        "Heavy Braking / Lock-up": 6616,
+        "Phantom Braking (Tech Failure)": 334
+      }
+    },
+    "4": {
+      "task": "4",
+      "source": "parquet",
+      "input": "P:\\verification\\parquet_baseline",
+      "status": "complete",
+      "method": "original team baseline; known methodological limitations NOT corrected",
+      "runtime_sha256": "429ecb1b6acb5df43f7125ff9208a9efad59e90eb91e1aa3ae22ab27ac0d5df6",
+      "seconds": 34.040218999999524,
+      "metrics": {
+        "selected_k": 4,
+        "selection": "fixed original value, NOT automatic silhouette optimum",
+        "candidates": [
+          {
+            "k": 2,
+            "wssse": 36.31550094629494,
+            "silhouette": 0.5565260431611089
+          },
+          {
+            "k": 3,
+            "wssse": 13.779703228337734,
+            "silhouette": 0.7197411582353852
+          },
+          {
+            "k": 4,
+            "wssse": 12.750785741719946,
+            "silhouette": 0.4972174596487876
+          },
+          {
+            "k": 5,
+            "wssse": 6.982788536457465,
+            "silhouette": 0.5376669320656646
+          },
+          {
+            "k": 6,
+            "wssse": 5.226025503377349,
+            "silhouette": 0.5226778543323541
+          }
+        ],
+        "grand_prix_groups": 27
+      }
+    },
+    "5": {
+      "task": "5",
+      "source": "parquet",
+      "input": "P:\\verification\\parquet_baseline",
+      "status": "complete",
+      "method": "original team baseline; known methodological limitations NOT corrected",
+      "runtime_sha256": "429ecb1b6acb5df43f7125ff9208a9efad59e90eb91e1aa3ae22ab27ac0d5df6",
+      "seconds": 29.517252200000257,
+      "metrics": {
+        "mae_raw_prediction": 3.864127275423992,
+        "r2_raw_prediction": 0.36785644563977227,
+        "feature_columns": [
+          "GridPosition",
+          "Team_Idx",
+          "Compound_Idx",
+          "AvgEarlySpeed",
+          "MaxEarlySpeed",
+          "AvgEarlyLapTime_imp",
+          "BestEarlyLapTime_imp",
+          "PctFullThrottle",
+          "PctBraking",
+          "AirTemp",
+          "TrackTemp",
+          "Rainfall"
+        ],
+        "aggregated_rows": 855,
+        "test_predictions": 171,
+        "split": "random driver-event 80/20 seed42; baseline only",
+        "weather": "whole-session summaries; future leakage"
+      }
+    }
+  },
+  "limitations": [
+    "Parquet replay is not an end-to-end Kafka/MongoDB test.",
+    "No horizontal scaling was measured.",
+    "Original task 2 full-data selection does not filter inaccurate/deleted laps.",
+    "Anomaly labels are heuristic flags, not verified technical failures.",
+    "Task 4 uses fixed k=4 and GrandPrix names, not independently verified circuit identities.",
+    "Task 5 includes whole-session weather and random driver-event split: metrics are not honest early-race forecasting performance."
+  ],
+  "dataset": {
+    "sessions": 88,
+    "telemetry_rows": 56319332,
+    "csv_original_rows": 56302816,
+    "recovery_rows": 16516,
+    "exported_laps": 61203,
+    "source_reported_laps": 61205
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "python": "3.11.4",
+    "java": "21",
+    "spark_master": "local[2]",
+    "spark_driver_memory": "2g",
+    "shuffle_partitions": 16,
+    "packages": {
+      "pyspark": "4.2.0",
+      "pandas": "2.3.3",
+      "pyarrow": "26.0.0",
+      "fastf1": "3.8.3",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1"
+    },
+    "timing_scope": "Local Parquet replay including Spark startup; excludes acquisition, CSV conversion, Kafka and MongoDB. Not comparable to MongoDB timings."
+  }
+}

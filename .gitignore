@@ -27,3 +27,7 @@ hadoop/
 !/reports/method-validation/task4_track_clusters.csv
 !/reports/reproducibility/task2_pairs_summary.csv
 !/reports/reproducibility/task4_track_clusters.csv
+
+# Входные данные для повторного расчёта
+/dataset/
+*.parquet

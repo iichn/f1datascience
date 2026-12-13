@@ -2,7 +2,7 @@
   "forecast": {
     "status": "complete",
     "method": "Ridge alpha10; cutoff-safe relative lap pace and teammate pace; no team identity",
-    "primary_test": "train 2021, untouched 2022; features available by recorded completion of each driver own lap15",
+    "primary_test": "train 2021, retrospective evaluation on previously viewed 2022; features available by recorded completion of each driver own lap15",
     "train_rows": 398,
     "test_rows": 419,
     "common_evaluation_rows": 418,
