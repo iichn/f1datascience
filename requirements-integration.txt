@@ -1,0 +1,4 @@
+-r requirements-demo.txt
+numpy==2.4.6
+pandas==2.3.3
+pyspark==4.2.0
