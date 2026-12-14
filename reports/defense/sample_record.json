@@ -1,0 +1,18 @@
+{
+  "source": "samples\\sample_2022_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+  "record": {
+    "Date": "2022-03-20 15:03:34.889",
+    "Driver": "VER",
+    "Team": "Red Bull Racing",
+    "Year": 2022,
+    "GrandPrix": "Bahrain Grand Prix",
+    "Session": "R",
+    "LapNumber": 1.0,
+    "Speed": 0.0,
+    "RPM": 9871.79504512,
+    "Throttle": 10.0,
+    "Brake": true,
+    "nGear": 1,
+    "Distance": 0.0050180816
+  }
+}

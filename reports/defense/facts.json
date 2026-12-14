@@ -1,0 +1,520 @@
+{
+  "dataset": {
+    "sessions": 88,
+    "telemetry_rows": 56319332,
+    "csv_original_rows": 56302816,
+    "recovery_rows": 16516,
+    "exported_laps": 61203,
+    "source_reported_laps": 61205
+  },
+  "baseline": {
+    "status": "baseline only; not final scientific conclusions",
+    "timings": [
+      {
+        "task": 1,
+        "exit_code": 0,
+        "seconds": 34.78175530000044
+      },
+      {
+        "task": 2,
+        "exit_code": 0,
+        "seconds": 74.59852460000002
+      },
+      {
+        "task": 3,
+        "exit_code": 0,
+        "seconds": 53.34265549999964
+      },
+      {
+        "task": 4,
+        "exit_code": 0,
+        "seconds": 34.69878129999961
+      },
+      {
+        "task": 5,
+        "exit_code": 0,
+        "seconds": 30.242155599999933
+      }
+    ],
+    "tasks": {
+      "1": {
+        "task": "1",
+        "source": "parquet",
+        "input": "P:\\verification\\parquet_baseline",
+        "status": "complete",
+        "method": "original team baseline; known methodological limitations NOT corrected",
+        "laps": 47332,
+        "clean_laps": 35293,
+        "stints": 1762,
+        "medians": {
+          "DegSecPerLap": {
+            "HARD": 0.04226095106095125,
+            "MEDIUM": 0.04940066430985579,
+            "SOFT": 0.06387455621301825
+          },
+          "SpeedKmhPerLap": {
+            "HARD": 0.029401361289578938,
+            "MEDIUM": 0.017533888793548696,
+            "SOFT": -0.0057255443207983965
+          }
+        },
+        "seconds": 34.5718966000004
+      },
+      "2": {
+        "task": "2",
+        "source": "parquet",
+        "input": "P:\\verification\\parquet_baseline",
+        "status": "complete",
+        "method": "original team baseline; known methodological limitations NOT corrected",
+        "seconds": 74.17837779999991,
+        "driver_events": 834,
+        "pairs": 14,
+        "corners": 3180
+      },
+      "3": {
+        "task": "3",
+        "source": "parquet",
+        "input": "P:\\verification\\parquet_baseline",
+        "status": "complete",
+        "method": "original team baseline; known methodological limitations NOT corrected",
+        "runtime_sha256": "429ecb1b6acb5df43f7125ff9208a9efad59e90eb91e1aa3ae22ab27ac0d5df6",
+        "seconds": 53.15069679999942,
+        "flagged_events": 6950,
+        "original_label_counts": {
+          "Heavy Braking / Lock-up": 6616,
+          "Phantom Braking (Tech Failure)": 334
+        }
+      },
+      "4": {
+        "task": "4",
+        "source": "parquet",
+        "input": "P:\\verification\\parquet_baseline",
+        "status": "complete",
+        "method": "original team baseline; known methodological limitations NOT corrected",
+        "runtime_sha256": "429ecb1b6acb5df43f7125ff9208a9efad59e90eb91e1aa3ae22ab27ac0d5df6",
+        "seconds": 34.040218999999524,
+        "metrics": {
+          "selected_k": 4,
+          "selection": "fixed original value, NOT automatic silhouette optimum",
+          "candidates": [
+            {
+              "k": 2,
+              "wssse": 36.31550094629494,
+              "silhouette": 0.5565260431611089
+            },
+            {
+              "k": 3,
+              "wssse": 13.779703228337734,
+              "silhouette": 0.7197411582353852
+            },
+            {
+              "k": 4,
+              "wssse": 12.750785741719946,
+              "silhouette": 0.4972174596487876
+            },
+            {
+              "k": 5,
+              "wssse": 6.982788536457465,
+              "silhouette": 0.5376669320656646
+            },
+            {
+              "k": 6,
+              "wssse": 5.226025503377349,
+              "silhouette": 0.5226778543323541
+            }
+          ],
+          "grand_prix_groups": 27
+        }
+      },
+      "5": {
+        "task": "5",
+        "source": "parquet",
+        "input": "P:\\verification\\parquet_baseline",
+        "status": "complete",
+        "method": "original team baseline; known methodological limitations NOT corrected",
+        "runtime_sha256": "429ecb1b6acb5df43f7125ff9208a9efad59e90eb91e1aa3ae22ab27ac0d5df6",
+        "seconds": 29.517252200000257,
+        "metrics": {
+          "mae_raw_prediction": 3.864127275423992,
+          "r2_raw_prediction": 0.36785644563977227,
+          "feature_columns": [
+            "GridPosition",
+            "Team_Idx",
+            "Compound_Idx",
+            "AvgEarlySpeed",
+            "MaxEarlySpeed",
+            "AvgEarlyLapTime_imp",
+            "BestEarlyLapTime_imp",
+            "PctFullThrottle",
+            "PctBraking",
+            "AirTemp",
+            "TrackTemp",
+            "Rainfall"
+          ],
+          "aggregated_rows": 855,
+          "test_predictions": 171,
+          "split": "random driver-event 80/20 seed42; baseline only",
+          "weather": "whole-session summaries; future leakage"
+        }
+      }
+    },
+    "limitations": [
+      "Parquet replay is not an end-to-end Kafka/MongoDB test.",
+      "No horizontal scaling was measured.",
+      "Original task 2 full-data selection does not filter inaccurate/deleted laps.",
+      "Anomaly labels are heuristic flags, not verified technical failures.",
+      "Task 4 uses fixed k=4 and GrandPrix names, not independently verified circuit identities.",
+      "Task 5 includes whole-session weather and random driver-event split: metrics are not honest early-race forecasting performance."
+    ],
+    "dataset": {
+      "sessions": 88,
+      "telemetry_rows": 56319332,
+      "csv_original_rows": 56302816,
+      "recovery_rows": 16516,
+      "exported_laps": 61203,
+      "source_reported_laps": 61205
+    },
+    "environment": {
+      "platform": "Windows-10-10.0.19045-SP0",
+      "python": "3.11.4",
+      "java": "21",
+      "spark_master": "local[2]",
+      "spark_driver_memory": "2g",
+      "shuffle_partitions": 16,
+      "packages": {
+        "pyspark": "4.2.0",
+        "pandas": "2.3.3",
+        "pyarrow": "26.0.0",
+        "fastf1": "3.8.3",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1"
+      },
+      "timing_scope": "Local Parquet replay including Spark startup; excludes acquisition, CSV conversion, Kafka and MongoDB. Not comparable to MongoDB timings."
+    }
+  },
+  "validated": {
+    "status": "methodological validation completed; limitations remain",
+    "acceptance": {
+      "status": "passed",
+      "best_accurate_quali_driver_events": 851,
+      "exact_lap_time_match_to_independent_metadata": true,
+      "no_future_lap_or_weather_features": true,
+      "chronological_train_test_disjoint": true,
+      "common_sample_metrics_recomputed": true,
+      "cluster_selection_matches_criterion": true
+    },
+    "forecast": {
+      "status": "complete",
+      "method": "Ridge alpha10, one-hot categories, train-only imputation and scaling; pandas/sklearn",
+      "primary_test": "train 2021, untouched 2022; features available by recorded completion of each driver own lap15",
+      "train_rows": 398,
+      "test_rows": 419,
+      "common_evaluation_rows": 418,
+      "train_events": 21,
+      "test_events": 22,
+      "excluded_driver_events": 58,
+      "metrics": {
+        "RidgePrediction": {
+          "mae": 3.207111893647104,
+          "r2": 0.3945801274077081
+        },
+        "GridBaseline": {
+          "mae": 3.722488038277512,
+          "r2": 0.07757810773922724
+        },
+        "CurrentPositionBaseline": {
+          "mae": 3.0382775119617227,
+          "r2": 0.3012002915554234
+        }
+      },
+      "model_minus_grid_mae_95pct_race_bootstrap": [
+        -0.7897011727225439,
+        -0.22497470281266543
+      ],
+      "group_cv_diagnostic": [
+        {
+          "fold": 0,
+          "train_events": 34,
+          "test_events": 9,
+          "mae": 3.2331207284442507,
+          "grid_mae": 3.5892857142857144
+        },
+        {
+          "fold": 1,
+          "train_events": 35,
+          "test_events": 8,
+          "mae": 2.663190884422473,
+          "grid_mae": 3.207792207792208
+        },
+        {
+          "fold": 2,
+          "train_events": 35,
+          "test_events": 8,
+          "mae": 3.116223452217825,
+          "grid_mae": 3.727272727272727
+        },
+        {
+          "fold": 3,
+          "train_events": 34,
+          "test_events": 9,
+          "mae": 3.0116052818820354,
+          "grid_mae": 3.4853801169590644
+        },
+        {
+          "fold": 4,
+          "train_events": 34,
+          "test_events": 9,
+          "mae": 3.0692703437284417,
+          "grid_mae": 3.6176470588235294
+        }
+      ],
+      "seconds": 5.550343200000498,
+      "limitations": [
+        "Forecast origin differs between drivers; not a simultaneous lap15-leader forecast.",
+        "Drivers without recorded lap15 completion excluded using only eligibility at forecast origin.",
+        "Group CV mixes seasons and is NOT an additional chronological test.",
+        "No claim of causal feature importance; no hyperparameter search on 2022.",
+        "Position regression does not enforce a unique ordering of drivers.",
+        "Missing grid positions are imputed using training data only; CV grid baseline also uses training median when missing.",
+        "Primary model uses lap timing, tyres and observed early weather, not the baseline telemetry-weighted features."
+      ]
+    },
+    "clustering": {
+      "selected_k": 2,
+      "selection": "highest silhouette among k=2..6",
+      "candidates": [
+        {
+          "k": 2,
+          "wssse": 32.26395317482637,
+          "silhouette": 0.7424243527473158
+        },
+        {
+          "k": 3,
+          "wssse": 15.29814424654016,
+          "silhouette": 0.6948549612218761
+        },
+        {
+          "k": 4,
+          "wssse": 9.205829538964945,
+          "silhouette": 0.6816046554404243
+        },
+        {
+          "k": 5,
+          "wssse": 6.180454289259809,
+          "silhouette": 0.6639843868456534
+        },
+        {
+          "k": 6,
+          "wssse": 4.517112315591555,
+          "silhouette": 0.582781770153299
+        }
+      ],
+      "grand_prix_groups": 26
+    },
+    "sensitivity": {
+      "task1": {
+        "baseline_clean_laps": 35293,
+        "validated_clean_laps": 34911,
+        "fuel_sensitivity": [
+          {
+            "fuel_correction": 0.0,
+            "compound": "HARD",
+            "stints": 630,
+            "races": 38,
+            "median_seconds_per_lap": -0.01285599774055577,
+            "ci_low": -0.028204548551697014,
+            "ci_high": -0.0034297556858098838
+          },
+          {
+            "fuel_correction": 0.0,
+            "compound": "MEDIUM",
+            "stints": 775,
+            "races": 41,
+            "median_seconds_per_lap": -0.00559933569014488,
+            "ci_low": -0.029402304223745762,
+            "ci_high": 0.013887446266968957
+          },
+          {
+            "fuel_correction": 0.0,
+            "compound": "SOFT",
+            "stints": 353,
+            "races": 30,
+            "median_seconds_per_lap": 0.00887455621301814,
+            "ci_low": -0.03351041424209048,
+            "ci_high": 0.03863648395721826
+          },
+          {
+            "fuel_correction": 0.03,
+            "compound": "HARD",
+            "stints": 630,
+            "races": 38,
+            "median_seconds_per_lap": 0.017144002259444135,
+            "ci_low": 0.0017954514483024425,
+            "ci_high": 0.026570244314190868
+          },
+          {
+            "fuel_correction": 0.03,
+            "compound": "MEDIUM",
+            "stints": 775,
+            "races": 41,
+            "median_seconds_per_lap": 0.02440066430985673,
+            "ci_low": 0.000597695776254251,
+            "ci_high": 0.04388744626696848
+          },
+          {
+            "fuel_correction": 0.03,
+            "compound": "SOFT",
+            "stints": 353,
+            "races": 30,
+            "median_seconds_per_lap": 0.03887455621301937,
+            "ci_low": -0.0035104142420904812,
+            "ci_high": 0.06863648395721655
+          },
+          {
+            "fuel_correction": 0.055,
+            "compound": "HARD",
+            "stints": 630,
+            "races": 38,
+            "median_seconds_per_lap": 0.04214400225944489,
+            "ci_low": 0.02679545144830303,
+            "ci_high": 0.05157024431419228
+          },
+          {
+            "fuel_correction": 0.055,
+            "compound": "MEDIUM",
+            "stints": 775,
+            "races": 41,
+            "median_seconds_per_lap": 0.04940066430985579,
+            "ci_low": 0.02559769577625313,
+            "ci_high": 0.06888744626696912
+          },
+          {
+            "fuel_correction": 0.055,
+            "compound": "SOFT",
+            "stints": 353,
+            "races": 30,
+            "median_seconds_per_lap": 0.06387455621301825,
+            "ci_low": 0.02148958575790835,
+            "ci_high": 0.09363648395721666
+          },
+          {
+            "fuel_correction": 0.08,
+            "compound": "HARD",
+            "stints": 630,
+            "races": 38,
+            "median_seconds_per_lap": 0.0671440022594445,
+            "ci_low": 0.05179545144830308,
+            "ci_high": 0.07657024431419115
+          },
+          {
+            "fuel_correction": 0.08,
+            "compound": "MEDIUM",
+            "stints": 775,
+            "races": 41,
+            "median_seconds_per_lap": 0.07440066430985633,
+            "ci_low": 0.05059769577625655,
+            "ci_high": 0.09388744626696885
+          },
+          {
+            "fuel_correction": 0.08,
+            "compound": "SOFT",
+            "stints": 353,
+            "races": 30,
+            "median_seconds_per_lap": 0.08887455621301794,
+            "ci_low": 0.04648958575790972,
+            "ci_high": 0.1186364839572177
+          }
+        ]
+      },
+      "task2": {
+        "driver_events": 851,
+        "corners": 3239,
+        "uncertainty": "Equal event weight; event bootstrap percentile intervals; exploratory, not multiple-comparison adjusted; not causal."
+      },
+      "task3": {
+        "original_events": 6950,
+        "review_candidates": 3594,
+        "flags": {
+          "other_threshold_event": 3302,
+          "speed_drop_without_brake": 292
+        },
+        "rules": "Speed>30, Distance>150, accurate/not deleted lap, no pit in/out; original green-track threshold events",
+        "limitations": "No labelled failures, no precision/recall; original differences are not normalized by elapsed time."
+      },
+      "limitations": [
+        "Fuel coefficients are sensitivity scenarios, not calibrated physical measurements.",
+        "Tyre bootstrap resamples races; intervals do not remove fuel/traffic/temperature confounding.",
+        "Task 2 tyre compound and qualifying segment are still not matched."
+      ]
+    },
+    "comparison_note": "Baseline and validated forecast differ in features, model, cohort and split; not a controlled one-factor comparison."
+  },
+  "integration": {
+    "status": "passed",
+    "first_ingestion": {
+      "status": "complete",
+      "topic": "f1-demo-bundled-v1",
+      "database": "f1_demo_bundled_v1",
+      "source_files": [
+        "samples/sample_2021_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+        "samples/sample_2021_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv",
+        "samples/sample_2022_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+        "samples/sample_2022_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv"
+      ],
+      "expected_unique_rows": 40000,
+      "mongo_before": 0,
+      "mongo_after": 40000,
+      "producer_batches": 160,
+      "replayed_rows": 40000,
+      "exact_payload_match": true,
+      "seconds": 16.639401200000066,
+      "note": "One broker, three partitions, local standalone MongoDB. Not a scaling/failover benchmark."
+    },
+    "replay": {
+      "status": "complete",
+      "topic": "f1-demo-bundled-v1",
+      "database": "f1_demo_bundled_v1",
+      "source_files": [
+        "samples/sample_2021_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+        "samples/sample_2021_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv",
+        "samples/sample_2022_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+        "samples/sample_2022_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv"
+      ],
+      "expected_unique_rows": 40000,
+      "mongo_before": 40000,
+      "mongo_after": 40000,
+      "producer_batches": 160,
+      "replayed_rows": 80000,
+      "exact_payload_match": true,
+      "seconds": 22.371232200000122,
+      "note": "One broker, three partitions, local standalone MongoDB. Not a scaling/failover benchmark."
+    },
+    "spark": {
+      "status": "passed",
+      "rows": 40000,
+      "groups": 4,
+      "count_and_mean_match_csv": true,
+      "source": "real MongoDB Spark connector; no Parquet",
+      "spark_version": "4.2.0",
+      "seconds": 12.487393200000042
+    },
+    "scope": "Bundled samples only; standalone local Kafka/MongoDB, not full analytical results or failover test",
+    "services_stopped_after_check": true,
+    "tested_versions": {
+      "kafka": "3.9.1",
+      "mongodb": "7.0.16",
+      "spark": "4.2.0",
+      "mongo_spark_connector": "11.1.0",
+      "kafka_python": "3.0.13",
+      "pymongo": "4.20.3"
+    }
+  },
+  "task_units": {
+    "1": "стинт пилота в гонке",
+    "2": "пара напарников на одном этапе квалификации",
+    "3": "соседние замеры телеметрии внутри круга",
+    "4": "группа трассы по усреднённым признакам гонок",
+    "5": "пилот-этап после собственного 15-го круга"
+  },
+  "caveat": "Исходный и исправленный прогнозы различаются постановкой, выборкой, признаками и моделью; разность MAE не является эффектом одного исправления."
+}

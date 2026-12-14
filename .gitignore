@@ -16,3 +16,18 @@ hadoop/
 
 # Публикуемая сводка задачи 2
 !/data_processor/2/reports/task2_pairs_summary.csv
+
+# Локальные результаты интеграционного демо
+/verification/
+
+# Компактные таблицы, которые читает единый дашборд
+!/reports/defense/predictions_2022_relative.csv
+!/reports/method-validation/task1_fuel_sensitivity.csv
+!/reports/method-validation/task2_event_bootstrap.csv
+!/reports/method-validation/task4_track_clusters.csv
+!/reports/reproducibility/task2_pairs_summary.csv
+!/reports/reproducibility/task4_track_clusters.csv
+
+# Входные данные для повторного расчёта
+/dataset/
+*.parquet

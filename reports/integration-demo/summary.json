@@ -1,0 +1,60 @@
+{
+  "status": "passed",
+  "first_ingestion": {
+    "status": "complete",
+    "topic": "f1-demo-bundled-v1",
+    "database": "f1_demo_bundled_v1",
+    "source_files": [
+      "samples/sample_2021_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+      "samples/sample_2021_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv",
+      "samples/sample_2022_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+      "samples/sample_2022_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv"
+    ],
+    "expected_unique_rows": 40000,
+    "mongo_before": 0,
+    "mongo_after": 40000,
+    "producer_batches": 160,
+    "replayed_rows": 40000,
+    "exact_payload_match": true,
+    "seconds": 16.639401200000066,
+    "note": "One broker, three partitions, local standalone MongoDB. Not a scaling/failover benchmark."
+  },
+  "replay": {
+    "status": "complete",
+    "topic": "f1-demo-bundled-v1",
+    "database": "f1_demo_bundled_v1",
+    "source_files": [
+      "samples/sample_2021_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+      "samples/sample_2021_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv",
+      "samples/sample_2022_Round_01_Bahrain_Grand_Prix_R_telemetry.csv",
+      "samples/sample_2022_Round_01_Bahrain_Grand_Prix_Q_telemetry.csv"
+    ],
+    "expected_unique_rows": 40000,
+    "mongo_before": 40000,
+    "mongo_after": 40000,
+    "producer_batches": 160,
+    "replayed_rows": 80000,
+    "exact_payload_match": true,
+    "seconds": 22.371232200000122,
+    "note": "One broker, three partitions, local standalone MongoDB. Not a scaling/failover benchmark."
+  },
+  "spark": {
+    "status": "passed",
+    "rows": 40000,
+    "groups": 4,
+    "count_and_mean_match_csv": true,
+    "source": "real MongoDB Spark connector; no Parquet",
+    "spark_version": "4.2.0",
+    "seconds": 12.487393200000042
+  },
+  "scope": "Bundled samples only; standalone local Kafka/MongoDB, not full analytical results or failover test",
+  "services_stopped_after_check": true,
+  "tested_versions": {
+    "kafka": "3.9.1",
+    "mongodb": "7.0.16",
+    "spark": "4.2.0",
+    "mongo_spark_connector": "11.1.0",
+    "kafka_python": "3.0.13",
+    "pymongo": "4.20.3"
+  }
+}
